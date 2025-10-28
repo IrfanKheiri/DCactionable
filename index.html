@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actionable Operations Dashboard</title>
+    <!-- 1. Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Load ApexCharts for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+    <!-- 3. Configure Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', "Liberation Mono", "Courier New", 'monospace']
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- 4. Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Content Panel Styles */
+        .tab-content {
+            display: none; /* Hidden by default */
+        }
+        
+        .tab-content.active {
+            display: block; /* Shown when active */
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="min-h-screen p-6">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-purple-600 to-indigo-800 text-white rounded-lg shadow-lg p-6 mb-6">
+        <div class="flex justify-between items-center">
+          <div>
+            <h1 class="text-3xl font-bold">⚡ Actionable Operations Dashboard</h1>
+            <p class="text-purple-100 mt-1">Real-Time Alerts • Predictions • Improvement Tracking</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm text-purple-100">Live Update</p>
+            <p id="current-time" class="text-xl font-mono">00:00:00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Bar -->
+      <div id="stats-bar" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <!-- Stats are loaded dynamically -->
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="bg-white rounded-lg shadow-md mb-6">
+        <div class="flex border-b">
+          
+          <button data-tab="alerts" class="tab-button flex-1 px-6 py-4 font-bold transition-all bg-purple-600 text-white border-b-4 border-purple-800">
+            🚨 Live Alerts <span id="alerts-count" class="ml-2 bg-white text-purple-600 px-2 py-1 rounded-full text-xs"></span>
+          </button>
+          
+          <button data-tab="actions" class="tab-button flex-1 px-6 py-4 font-bold transition-all text-gray-600 hover:bg-gray-100">
+            📋 Daily Actions <span id="actions-count" class="ml-2 bg-gray-200 text-purple-600 px-2 py-1 rounded-full text-xs"></span>
+          </button>
+
+          <button data-tab="predictions" class="tab-button flex-1 px-6 py-4 font-bold transition-all text-gray-600 hover:bg-gray-100">
+            🔮 Predictions <span id="predictions-count" class="ml-2 bg-gray-200 text-purple-600 px-2 py-1 rounded-full text-xs"></span>
+          </button>
+
+          <button data-tab="tracker" class="tab-button flex-1 px-6 py-4 font-bold transition-all text-gray-600 hover:bg-gray-100">
+            📈 Weekly Tracker <span id="tracker-count" class="ml-2 bg-gray-200 text-purple-600 px-2 py-1 rounded-full text-xs"></span>
+          </button>
+
+        </div>
+
+        <div class="p-6">
+          <!-- TAB 1: LIVE ALERTS -->
+          <div id="alerts-content" class="tab-content active">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-2xl font-bold text-gray-800">🚨 Active Alerts - Require Immediate Action</h2>
+              <span id="alerts-critical-count" class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-bold">
+                <!-- Critical count loaded dynamically -->
+              </span>
+            </div>
+            <div id="alerts-list" class="space-y-3">
+              <!-- Alerts loaded dynamically -->
+            </div>
+          </div>
+
+          <!-- TAB 2: DAILY ACTION REPORT -->
+          <div id="actions-content" class="tab-content">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">📋 Daily Action Report - <span id="actions-date"></span></h2>
+            
+            <!-- Top 3 Issues -->
+            <div class="mb-6">
+              <h3 class="text-xl font-bold text-gray-700 mb-3">🔥 Top 3 Issues</h3>
+              <div id="actions-top-issues" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Issues loaded dynamically -->
+              </div>
+            </div>
+
+            <!-- Staff Outliers -->
+            <div class="mb-6">
+              <h3 class="text-xl font-bold text-gray-700 mb-3">👥 Staff Performance Outliers</h3>
+              <div id="actions-staff-outliers" class="bg-yellow-50 rounded-lg p-4">
+                <!-- Staff loaded dynamically -->
+              </div>
+            </div>
+
+            <!-- Resource Gaps -->
+            <div class="mb-6">
+              <h3 class="text-xl font-bold text-gray-700 mb-3">🏥 Resource Utilization Gaps</h3>
+              <div id="actions-resource-gaps" class="bg-blue-50 rounded-lg p-4">
+                <!-- Gaps loaded dynamically -->
+              </div>
+            </div>
+
+            <!-- Comparison -->
+            <div class="bg-gradient-to-r from-red-100 to-red-200 rounded-lg p-4">
+              <h3 class="text-xl font-bold text-red-800 mb-3">📊 Yesterday vs Today</h3>
+              <div id="actions-comparison" class="grid grid-cols-3 gap-4">
+                <!-- Comparison loaded dynamically -->
+              </div>
+              <p id="actions-comparison-trend" class="text-center mt-3 font-bold text-red-700"></p>
+            </div>
+          </div>
+
+          <!-- TAB 3: PREDICTIVE RECOMMENDATIONS -->
+          <div id="predictions-content" class="tab-content">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">🔮 Predictive Recommendations - Next 4 Hours</h2>
+            <div id="predictions-list" class="space-y-4">
+              <!-- Predictions loaded dynamically -->
+            </div>
+          </div>
+
+          <!-- TAB 4: WEEKLY IMPROVEMENT TRACKER -->
+          <div id="tracker-content" class="tab-content">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">📈 Weekly Improvement Tracker - <span id="tracker-week"></span></h2>
+            
+            <!-- Metrics Progress -->
+            <div id="tracker-metrics" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              <!-- Metrics loaded dynamically -->
+            </div>
+
+            <!-- Historical Trends -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              <div class="bg-white rounded-lg p-5 shadow-md">
+                <h3 class="font-bold text-gray-800 mb-4">Wait Time Trend (5 Weeks)</h3>
+                <div id="wait-time-chart"></div>
+              </div>
+              <div class="bg-white rounded-lg p-5 shadow-md">
+                <h3 class="font-bold text-gray-800 mb-4">Overtime Rate Trend (5 Weeks)</h3>
+                <div id="overtime-chart"></div>
+              </div>
+            </div>
+
+            <!-- Weekly Goals -->
+            <div class="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-5">
+              <h3 class="text-xl font-bold text-gray-800 mb-4">🎯 Weekly Goals</h3>
+              <div id="tracker-goals" class="space-y-3">
+                <!-- Goals loaded dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="bg-white rounded-lg shadow-md p-4 text-center">
+        <p class="text-sm text-gray-600">
+          🤖 AI-Powered Insights • 🔄 Auto-refresh every 30s • 📧 Auto-notifications enabled
+        </p>
+      </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    
+    // --- Dashboard Data ---
+    const data = {
+        alerts: [
+            {severity: 'CRITICAL', type: 'WAIT_TIME', message: 'Patient KHUBABIB waiting 330 min (Room 1)', action: 'Expedite check-in or notify patient', timestamp: 'Now', auto_notify: ['Scheduler', 'Floor Manager']},
+            {severity: 'CRITICAL', type: 'WAIT_TIME', message: 'Patient Shah Muhammad waiting 200 min (Room 2)', action: 'Expedite check-in or notify patient', timestamp: 'Now', auto_notify: ['Scheduler', 'Floor Manager']},
+            {severity: 'CRITICAL', type: 'WAIT_TIME', message: 'Patient Baby of Noor waiting 180 min (Room 1)', action: 'Expedite check-in or notify patient', timestamp: 'Now', auto_notify: ['Scheduler', 'Floor Manager']},
+            {severity: 'CRITICAL', type: 'WAIT_TIME', message: 'Patient Ramesh waiting 60 min (Room 3)', action: 'Expedite check-in or notify patient', timestamp: 'Now', auto_notify: ['Scheduler', 'Floor Manager']},
+            {severity: 'CRITICAL', type: 'WAIT_TIME', message: 'Patient Shahab waiting 50 min (Room 3)', action: 'Expedite check-in or notify patient', timestamp: 'Now', auto_notify: ['Scheduler', 'Floor Manager']},
+            {severity: 'CRITICAL', type: 'WAIT_TIME', message: 'Patient Sara waiting 35 min (Room 3)', action: 'Expedite check-in or notify patient', timestamp: 'Now', auto_notify: ['Scheduler', 'Floor Manager']},
+            {severity: 'WARNING', type: 'REPORT_PENDING', message: 'Report pending for Ayaan - Paed Echo', action: 'Follow up with Bakhtawar Javed', timestamp: 'Today', auto_notify: ['Quality Manager']},
+            {severity: 'WARNING', type: 'REPORT_PENDING', message: 'Report pending for KHUBABIB - Paed Echo', action: 'Follow up with Bakhtawar Javed', timestamp: 'Today', auto_notify: ['Quality Manager']},
+            {severity: 'INFO', type: 'IDLE_ROOM', message: 'Room 3 underutilized (4 procedures vs avg 8.7)', action: 'Reassign patients to balance load', timestamp: 'Today', auto_notify: ['Scheduling']}
+        ],
+        action_report: {
+            date: '2025-10-28',
+            top_3_issues: [
+                {rank: 1, issue: 'Excessive Wait Times', count: 6, avg_value: '143.5 min', status: 'URGENT'},
+                {rank: 2, issue: 'Procedures Running Overtime', count: 7, avg_value: '26.9%', status: 'HIGH'},
+                {rank: 3, issue: 'Pending Reports', count: 2, avg_value: '7.1% incomplete', status: 'HIGH'}
+            ],
+            staff_outliers: [
+                {name: 'Bakhtawar Javed', metric: 'High Overtime Rate', value: '42.9%', recommendation: 'Review case complexity or provide support'},
+                {name: 'Bakhtawar Javed', metric: 'High Total Time', value: '423 min', recommendation: 'Risk of burnout - reduce load tomorrow'},
+                {name: 'Urooj Fatima', metric: 'High Total Time', value: '369 min', recommendation: 'Risk of burnout - reduce load tomorrow'}
+            ],
+            resource_gaps: [
+                {resource: 'Room 3', utilization: '15.4%', gap: 'Underutilized', action: 'Redistribute patient assignments'}
+            ],
+            comparison: {
+                wait_time_change: '+15%',
+                completion_rate_change: '-3%',
+                overtime_change: '+8%',
+                trend: 'WORSENING'
+            }
+        },
+        predictions: [
+            {type: 'CAPACITY', prediction: 'Room 1 has 2 pending procedures', risk_level: 'HIGH', recommendation: 'Reassign 1 patient from Room 1 to available room', impact: 'Prevent 30+ min delays'},
+            {type: 'BURNOUT', prediction: 'Bakhtawar Javed completed 423 min today', risk_level: 'MEDIUM', recommendation: "Reduce Bakhtawar Javed's load by 2 cases tomorrow", impact: 'Maintain staff performance and satisfaction'},
+            {type: 'COMPLETION', prediction: 'Current pace: 2 procedures may be incomplete by EOD', risk_level: 'MEDIUM', recommendation: 'Add overtime coverage or reschedule non-urgent cases', impact: 'Meet daily targets'},
+            {type: 'WAIT_TIME', prediction: 'Wait times trending 114% above benchmark', risk_level: 'HIGH', recommendation: 'Implement express check-in for simple cases', impact: 'Reduce wait time by estimated 20-30 min'}
+        ],
+        improvement_tracker: {
+            current_week: 'Week 43 (Oct 21-27, 2025)',
+            metrics: [
+                {name: 'Average Wait Time', current: 32.1, target: 15, progress: 43, trend: 'DOWN', change: '-5 min vs last week', on_track: false},
+                {name: 'Overtime Rate', current: 26.9, target: 10, progress: 62, trend: 'DOWN', change: '-8% vs last week', on_track: true},
+                {name: 'Completion Rate', current: 92.9, target: 98, progress: 89, trend: 'UP', change: '+2% vs last week', on_track: true},
+                {name: 'Workload Balance Score', current: 52, target: 85, progress: 61, trend: 'UP', change: '+7 points vs last week', on_track: true}
+            ],
+            weekly_goals: [
+                {goal: 'Reduce wait time to <25 min', status: 'IN_PROGRESS', deadline: '2025-10-31'},
+                {goal: 'Achieve 95%+ completion rate', status: 'AT_RISK', deadline: '2025-10-31'},
+                {goal: '100% same-day reporting', status: 'NOT_STARTED', deadline: '2025-11-07'}
+            ]
+        },
+        historical_trends: {
+            wait_time_trend: [
+                {week: 'W39', value: 45},
+                {week: 'W40', value: 42},
+                {week: 'W41', value: 38},
+                {week: 'W42', value: 37},
+                {week: 'W43', value: 32}
+            ],
+            overtime_trend: [
+                {week: 'W39', value: 42},
+                {week: 'W40', value: 39},
+                {week: 'W41', value: 35},
+                {week: 'W42', value: 35},
+                {week: 'W43', value: 27}
+            ]
+        }
+    };
+
+    // --- State ---
+    let activeTab = 'alerts';
+    let chartsRendered = false;
+
+    // --- Element References ---
+    const timeEl = document.getElementById('current-time');
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    // --- Badge/Icon Helper Functions ---
+    const getSeverityBadge = (severity) => {
+        const colors = {
+            CRITICAL: 'bg-red-600 animate-pulse',
+            WARNING: 'bg-yellow-500',
+            INFO: 'bg-blue-500'
+        };
+        return `<span class="px-2 py-1 rounded text-white text-xs font-bold ${colors[severity]}">${severity}</span>`;
+    };
+
+    const getRiskBadge = (level) => {
+        const colors = {
+            HIGH: 'bg-red-500',
+            MEDIUM: 'bg-yellow-500',
+            LOW: 'bg-green-500'
+        };
+        return `<span class="px-2 py-1 rounded text-white text-xs font-bold ${colors[level]}">${level}</span>`;
+    };
+
+    const getStatusBadge = (status) => {
+        const config = {
+            IN_PROGRESS: {color: 'bg-blue-500', icon: '🔄'},
+            AT_RISK: {color: 'bg-red-500', icon: '⚠️'},
+            NOT_STARTED: {color: 'bg-gray-500', icon: '⏸️'},
+            COMPLETED: {color: 'bg-green-500', icon: '✅'}
+        };
+        const {color, icon} = config[status] || config.NOT_STARTED;
+        return `<span class="px-2 py-1 rounded text-white text-xs font-bold ${color}">${icon} ${status.replace('_', ' ')}</span>`;
+    };
+
+    const getTrendIcon = (trend) => {
+        if (trend === 'UP') return `<span class="text-green-500 text-xl">↗️</span>`;
+        if (trend === 'DOWN') return `<span class="text-red-500 text-xl">↘️</span>`;
+        return `<span class="text-gray-500 text-xl">→</span>`;
+    };
+
+    // --- Render Functions ---
+
+    function renderStatsBar() {
+        const statsBar = document.getElementById('stats-bar');
+        const criticalAlerts = data.alerts.filter(a => a.severity === 'CRITICAL').length;
+        const urgentActions = data.action_report.top_3_issues.length;
+        const predictions = data.predictions.length;
+        const goalsOnTrack = data.improvement_tracker.weekly_goals.filter(g => g.status === 'IN_PROGRESS' || g.status === 'COMPLETED').length; // Modified logic from JSX for clarity
+        const totalGoals = data.improvement_tracker.weekly_goals.length;
+
+        statsBar.innerHTML = `
+            <div class="bg-red-50 border-l-4 border-red-500 rounded-lg shadow-md p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-red-800 text-sm font-bold">CRITICAL ALERTS</p>
+                        <p class="text-3xl font-bold text-red-600">${criticalAlerts}</p>
+                    </div>
+                    <span class="text-4xl">🚨</span>
+                </div>
+            </div>
+            <div class="bg-yellow-50 border-l-4 border-yellow-500 rounded-lg shadow-md p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-yellow-800 text-sm font-bold">URGENT ACTIONS</p>
+                        <p class="text-3xl font-bold text-yellow-600">${urgentActions}</p>
+                    </div>
+                    <span class="text-4xl">⚡</span>
+                </div>
+            </div>
+            <div class="bg-blue-50 border-l-4 border-blue-500 rounded-lg shadow-md p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-blue-800 text-sm font-bold">PREDICTIONS</p>
+                        <p class="text-3xl font-bold text-blue-600">${predictions}</p>
+                    </div>
+                    <span class="text-4xl">🔮</span>
+                </div>
+            </div>
+            <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-md p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-green-800 text-sm font-bold">GOALS ON TRACK</p>
+                        <p class="text-3xl font-bold text-green-600">${goalsOnTrack}/${totalGoals}</p>
+                    </div>
+                    <span class="text-4xl">🎯</span>
+                </div>
+            </div>
+        `;
+
+        // Update tab counts
+        document.getElementById('alerts-count').textContent = data.alerts.length;
+        document.getElementById('actions-count').textContent = data.action_report.top_3_issues.length;
+        document.getElementById('predictions-count').textContent = data.predictions.length;
+        document.getElementById('tracker-count').textContent = data.improvement_tracker.metrics.length;
+    }
+
+    function renderAlerts() {
+        const list = document.getElementById('alerts-list');
+        const criticalCount = data.alerts.filter(a => a.severity === 'CRITICAL').length;
+        document.getElementById('alerts-critical-count').textContent = `${criticalCount} Critical`;
+        
+        list.innerHTML = data.alerts.map(alert => `
+            <div class="border-l-4 ${
+                alert.severity === 'CRITICAL' ? 'border-red-500 bg-red-50' :
+                alert.severity === 'WARNING' ? 'border-yellow-500 bg-yellow-50' :
+                'border-blue-500 bg-blue-50'
+            } rounded-lg p-4 shadow hover:shadow-lg transition-shadow">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center flex-wrap gap-3 mb-2">
+                            ${getSeverityBadge(alert.severity)}
+                            <span class="text-xs bg-gray-200 px-2 py-1 rounded">${alert.type}</span>
+                            <span class="text-xs text-gray-500">${alert.timestamp}</span>
+                        </div>
+                        <p class="text-gray-800 font-semibold mb-1">${alert.message}</p>
+                        <p class="text-sm text-gray-600">💡 Action: ${alert.action}</p>
+                        <p class="text-xs text-gray-500 mt-2">
+                            🔔 Auto-notify: ${alert.auto_notify.join(', ')}
+                        </p>
+                    </div>
+                    <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded font-bold text-sm ml-4 flex-shrink-0">
+                        ACT NOW
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderActionReport() {
+        const report = data.action_report;
+        document.getElementById('actions-date').textContent = report.date;
+
+        // Top Issues
+        const topIssues = document.getElementById('actions-top-issues');
+        topIssues.innerHTML = report.top_3_issues.map(issue => `
+            <div class="bg-white border-2 border-red-200 rounded-lg p-4 shadow-md">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-3xl font-bold text-red-500">#${issue.rank}</span>
+                    <span class="px-2 py-1 rounded text-white text-xs font-bold ${
+                        issue.status === 'URGENT' ? 'bg-red-600' : 'bg-yellow-600'
+                    }">${issue.status}</span>
+                </div>
+                <h4 class="font-bold text-gray-800 mb-1">${issue.issue}</h4>
+                <p class="text-2xl font-bold text-purple-600 mb-1">${issue.count}</p>
+                <p class="text-sm text-gray-600">${issue.avg_value}</p>
+            </div>
+        `).join('');
+
+        // Staff Outliers
+        const staffOutliers = document.getElementById('actions-staff-outliers');
+        staffOutliers.innerHTML = report.staff_outliers.map(staff => `
+            <div class="border-b border-yellow-200 last:border-0 py-3">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-gray-800">${staff.name}</span>
+                    <span class="text-red-600 font-bold">${staff.value}</span>
+                </div>
+                <p class="text-sm text-gray-600 mb-1">⚠️ ${staff.metric}</p>
+                <p class="text-sm text-purple-700">💡 ${staff.recommendation}</p>
+            </div>
+        `).join('');
+
+        // Resource Gaps
+        const resourceGaps = document.getElementById('actions-resource-gaps');
+        resourceGaps.innerHTML = report.resource_gaps.map(gap => `
+            <div class="flex items-center justify-between py-2 border-b border-blue-200 last:border-0">
+                <div>
+                    <span class="font-bold text-gray-800">${gap.resource}</span>
+                    <span class="mx-2">•</span>
+                    <span class="text-sm text-gray-600">${gap.gap}</span>
+                </div>
+                <div class="text-right">
+                    <p class="text-red-600 font-bold">${gap.utilization}</p>
+                    <p class="text-xs text-gray-600">${gap.action}</p>
+                </div>
+            </div>
+        `).join('');
+
+        // Comparison
+        const comparison = document.getElementById('actions-comparison');
+        comparison.innerHTML = `
+            <div class="text-center">
+                <p class="text-sm text-gray-700">Wait Time</p>
+                <p class="text-2xl font-bold text-red-600">${report.comparison.wait_time_change}</p>
+            </div>
+            <div class="text-center">
+                <p class="text-sm text-gray-700">Completion</p>
+                <p class="text-2xl font-bold text-red-600">${report.comparison.completion_rate_change}</p>
+            </div>
+            <div class="text-center">
+                <p class="text-sm text-gray-700">Overtime</p>
+                <p class="text-2xl font-bold text-red-600">${report.comparison.overtime_change}</p>
+            </div>
+        `;
+        document.getElementById('actions-comparison-trend').textContent = `Trend: ${report.comparison.trend}`;
+    }
+
+    function renderPredictions() {
+        const list = document.getElementById('predictions-list');
+        list.innerHTML = data.predictions.map(pred => `
+            <div class="bg-gradient-to-r from-purple-50 to-blue-50 border-l-4 border-purple-500 rounded-lg p-5 shadow-md">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">
+                            ${pred.type === 'CAPACITY' ? '📦' : pred.type === 'BURNOUT' ? '😰' : pred.type === 'COMPLETION' ? '⏱️' : '⏰'}
+                        </span>
+                        <div>
+                            <span class="text-xs bg-purple-200 px-2 py-1 rounded mr-2">${pred.type}</span>
+                            ${getRiskBadge(pred.risk_level)}
+                        </div>
+                    </div>
+                </div>
+                <p class="text-lg font-bold text-gray-800 mb-2">🔮 ${pred.prediction}</p>
+                <div class="bg-white rounded p-3 mb-2">
+                    <p class="text-sm text-gray-700 mb-1"><strong>💡 Recommendation:</strong> ${pred.recommendation}</p>
+                    <p class="text-sm text-green-700"><strong>✅ Impact:</strong> ${pred.impact}</p>
+                </div>
+                <button class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-2 rounded font-bold text-sm">
+                    IMPLEMENT NOW
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function renderTracker() {
+        const tracker = data.improvement_tracker;
+        document.getElementById('tracker-week').textContent = tracker.current_week;
+
+        // Metrics
+        const metrics = document.getElementById('tracker-metrics');
+        metrics.innerHTML = tracker.metrics.map(metric => `
+            <div class="bg-white rounded-lg border-2 border-gray-200 p-5 shadow-md">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-gray-800">${metric.name}</h3>
+                    ${getTrendIcon(metric.trend)}
+                </div>
+                <div class="flex items-end justify-between mb-2">
+                    <div>
+                        <p class="text-sm text-gray-500">Current</p>
+                        <p class="text-3xl font-bold text-purple-600">${metric.current}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm text-gray-500">Target</p>
+                        <p class="text-2xl font-bold text-green-600">${metric.target}</p>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3 mb-2">
+                    <div 
+                        class="h-3 rounded-full ${metric.on_track ? 'bg-green-500' : 'bg-red-500'}"
+                        style="width: ${metric.progress}%"
+                    ></div>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="${metric.on_track ? 'text-green-600' : 'text-red-600'}">
+                        ${metric.on_track ? '✅ On Track' : '⚠️ Behind'}
+                    </span>
+                    <span class="text-gray-600">${metric.change}</span>
+                </div>
+            </div>
+        `).join('');
+
+        // Goals
+        const goals = document.getElementById('tracker-goals');
+        goals.innerHTML = tracker.weekly_goals.map(goal => `
+            <div class="bg-white rounded-lg p-4 shadow flex items-center justify-between">
+                <div class="flex-1">
+                    <p class="font-bold text-gray-800">${goal.goal}</p>
+                    <p class="text-sm text-gray-500">Deadline: ${goal.deadline}</p>
+                </div>
+                ${getStatusBadge(goal.status)}
+            </div>
+        `).join('');
+        
+        // Render charts only if they haven't been rendered yet
+        if (!chartsRendered) {
+            renderCharts();
+            chartsRendered = true;
+        }
+    }
+
+    function renderCharts() {
+        const chartOptions = {
+            chart: {
+                height: 200,
+                type: 'line',
+                toolbar: { show: false },
+                zoom: { enabled: false }
+            },
+            grid: {
+                strokeDashArray: 3,
+            },
+            xaxis: {
+                categories: data.historical_trends.wait_time_trend.map(d => d.week),
+            },
+            stroke: {
+                width: 3,
+                curve: 'smooth'
+            }
+        };
+
+        const waitChart = new ApexCharts(document.querySelector("#wait-time-chart"), {
+            ...chartOptions,
+            series: [{
+                name: 'Wait Time (min)',
+                data: data.historical_trends.wait_time_trend.map(d => d.value)
+            }],
+            colors: ['#8B5CF6'] // purple-500
+        });
+        waitChart.render();
+
+        const overtimeChart = new ApexCharts(document.querySelector("#overtime-chart"), {
+            ...chartOptions,
+            series: [{
+                name: 'Overtime (%)',
+                data: data.historical_trends.overtime_trend.map(d => d.value)
+            }],
+            xaxis: {
+                 categories: data.historical_trends.overtime_trend.map(d => d.week),
+            },
+            colors: ['#EF4444'] // red-500
+        });
+        overtimeChart.render();
+    }
+
+    // --- Live Clock ---
+    function updateClock() {
+        timeEl.textContent = new Date().toLocaleTimeString();
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --- Tab Switching Logic ---
+    function setupTabs() {
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.getAttribute('data-tab');
+                if (tabId === activeTab) return; // Do nothing if already active
+                
+                activeTab = tabId;
+
+                // Update button styles
+                tabButtons.forEach(btn => {
+                    const span = btn.querySelector('span');
+                    if (btn.getAttribute('data-tab') === activeTab) {
+                        btn.className = 'tab-button flex-1 px-6 py-4 font-bold transition-all bg-purple-600 text-white border-b-4 border-purple-800';
+                        span.className = 'ml-2 bg-white text-purple-600 px-2 py-1 rounded-full text-xs';
+                    } else {
+                        btn.className = 'tab-button flex-1 px-6 py-4 font-bold transition-all text-gray-600 hover:bg-gray-100';
+                        span.className = 'ml-2 bg-gray-200 text-purple-600 px-2 py-1 rounded-full text-xs';
+                    }
+                });
+
+                // Update content visibility
+                tabContents.forEach(content => {
+                    if (content.id === activeTab + '-content') {
+                        content.classList.add('active');
+                    } else {
+                        content.classList.remove('active');
+                    }
+                });
+
+                // Render content for the new tab
+                if (activeTab === 'alerts') renderAlerts();
+                if (activeTab === 'actions') renderActionReport();
+                if (activeTab === 'predictions') renderPredictions();
+                if (activeTab === 'tracker') renderTracker();
+            });
+        });
+    }
+
+    // --- Initial Load ---
+    renderStatsBar();
+    renderAlerts(); // Render default tab
+    setupTabs();
+
+});
+</script>
+
+</body>
+</html>
+
